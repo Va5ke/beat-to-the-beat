@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections;
 
-public class CubeTarget : MonoBehaviour
+public class ObjectTarget : MonoBehaviour
 {
     private bool requiresRightSide = true;
     private BodyPartType bodyPartType;
@@ -32,7 +32,6 @@ public class CubeTarget : MonoBehaviour
 
     void Update()
     {
-        // Check if the hit window has expired
         if (!hasBeenHit && !isAnimating && Time.time > spawnTime + hitWindowDuration)
         {
             Miss();
@@ -41,15 +40,12 @@ public class CubeTarget : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        // Don't process if already hit or animating
         if (hasBeenHit || isAnimating)
             return;
 
-        // Check if we're still within the hit window
         if (Time.time > spawnTime + hitWindowDuration)
             return;
 
-        // Check if the correct body part collider hit this target
         bool isCorrectBodyPart = false;
 
         switch (bodyPartType)
@@ -69,7 +65,6 @@ public class CubeTarget : MonoBehaviour
                 break;
 
             case BodyPartType.Head:
-                // Head has no side preference
                 isCorrectBodyPart = other.gameObject.name.Contains("Head");
                 break;
 
@@ -93,31 +88,26 @@ public class CubeTarget : MonoBehaviour
 
         string sideText = requiresRightSide ? "right (red)" : "left (lime)";
         if (bodyPartType == BodyPartType.Head)
-            sideText = ""; // No side for head
+            sideText = "";
         else
             sideText = " " + sideText;
 
         Debug.Log("SUCCESS! Hit the" + sideText + " " + bodyPartType.ToString().ToLower() + " target!");
 
-        // Enable physics
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
         {
             rb.isKinematic = false;
             rb.useGravity = true;
 
-            // Calculate hit direction and apply force
             Vector3 hitDirection = (transform.position - handCollider.transform.position).normalized;
 
-            // Add some upward component to make it more dramatic
             hitDirection.y += 0.5f;
             hitDirection.Normalize();
 
-            // Apply impulse force (adjust this value for more/less power)
             float hitForce = 10f;
             rb.AddForce(hitDirection * hitForce, ForceMode.Impulse);
 
-            // Add some random spin for visual flair
             Vector3 randomTorque = new Vector3(
                 Random.Range(-5f, 5f),
                 Random.Range(-5f, 5f),
@@ -126,17 +116,16 @@ public class CubeTarget : MonoBehaviour
             rb.AddTorque(randomTorque, ForceMode.Impulse);
         }
 
-        // Destroy after falling for a while
         StartCoroutine(DestroyAfterDelay(3f));
     }
 
     void Miss()
     {
-        hasBeenHit = true; // Prevent multiple miss calls
+        hasBeenHit = true;
 
         string sideText = requiresRightSide ? "right (red)" : "left (lime)";
         if (bodyPartType == BodyPartType.Head)
-            sideText = ""; // No side for head
+            sideText = "";
         else
             sideText = " " + sideText;
 
@@ -156,18 +145,15 @@ public class CubeTarget : MonoBehaviour
         float elapsed = 0f;
         Vector3 originalPosition = transform.position;
 
-        // Shake animation
         while (elapsed < shakeAnimDuration)
         {
             elapsed += Time.deltaTime;
 
-            // Random shake offset
             float xOffset = Random.Range(-shakeIntensity, shakeIntensity);
             float yOffset = Random.Range(-shakeIntensity, shakeIntensity);
 
             transform.position = originalPosition + new Vector3(xOffset, yOffset, 0);
 
-            // Fade out
             Renderer renderer = GetComponent<Renderer>();
             if (renderer != null)
             {

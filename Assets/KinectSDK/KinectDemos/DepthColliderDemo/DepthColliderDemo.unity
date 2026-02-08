@@ -131,7 +131,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 133726904}
-  - component: {fileID: 133726903}
+  - component: {fileID: 133726905}
   m_Layer: 0
   m_Name: CubeSpawner
   m_TagString: Untagged
@@ -139,7 +139,22 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &133726903
+--- !u!4 &133726904
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 133726902}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.11994967, y: 0.54791063, z: -1.7478296}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &133726905
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -158,23 +173,8 @@ MonoBehaviour:
   footTextureRight: {fileID: 2800000, guid: d2caf3749ee8b4e4886ef13d58050a8d, type: 3}
   footTextureLeft: {fileID: 2800000, guid: 1067986a8a41d5d4fac53afc293916fb, type: 3}
   headTexture: {fileID: 2800000, guid: ce71698f81e84d24ca3f4c582495d7c5, type: 3}
-  spawnInterval: 2
-  cubeZPosition: 2
---- !u!4 &133726904
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 133726902}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.11994967, y: 0.54791063, z: -1.7478296}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  spawnInterval: 0.5
+  objectZPosition: 2
 --- !u!1 &685166324
 GameObject:
   m_ObjectHideFlags: 0
