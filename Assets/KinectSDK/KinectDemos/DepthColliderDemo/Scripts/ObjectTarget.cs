@@ -5,7 +5,7 @@ public class ObjectTarget : MonoBehaviour
 {
     private bool requiresRightSide = true;
     private BodyPartType bodyPartType;
-    private float hitWindowDuration = 19f;
+    private float hitWindowDuration = 1f;
     private float spawnTime;
     private bool hasBeenHit = false;
     private bool isAnimating = false;

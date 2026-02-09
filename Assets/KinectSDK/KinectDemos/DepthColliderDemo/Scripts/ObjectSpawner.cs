@@ -13,36 +13,33 @@ public enum BodyPartType
 public class ObjectSpawner : MonoBehaviour
 {
     public Transform cubePrefab;
-    public Transform spherePrefab; // For elbows
+    public Transform spherePrefab;
 
-    // Textures for each body part and side
     public Texture2D handTextureRight;
     public Texture2D handTextureLeft;
     public Texture2D footTextureRight;
     public Texture2D footTextureLeft;
-    public Texture2D headTexture; // Only one for head (no sides)
-                                  // Elbows use sphere with just color, no texture needed
+    public Texture2D headTexture;
 
-    public float spawnInterval = 0.5f;
-    public float objectZPosition = 5.0f; // Modifiable Z position for all cubes
+    public float bpm = 87f;
+    public static float objectZPosition = 2.0f;
 
     private float nextSpawnTime = 0.0f;
-    private int currentSpawnIndex = 0;
+    private int currentBeatIndex = 0;
+    private int currentSubdivisionIndex = 0;
+    private int initialDelay = 6;
+    private float subdivisionInterval;
 
-    // Each spawn moment can have multiple objects
-    // List of lists: each inner list contains all objects to spawn at that moment
-    private List<List<TargetObjectData>> spawnSequence;
+    private List<List<TargetObjectData>[]> beatSequence;
 
-    // Data for a single target object
     private class TargetObjectData
     {
         public Vector3 position;
         public bool requiresRightSide;
         public BodyPartType bodyPartType;
-
-        public TargetObjectData(Vector3 pos, bool rightSide, BodyPartType bodyPart)
+        public TargetObjectData(float x, float y, bool rightSide, BodyPartType bodyPart)
         {
-            position = pos;
+            position = new Vector3(x, y, ObjectSpawner.objectZPosition);
             requiresRightSide = rightSide;
             bodyPartType = bodyPart;
         }
@@ -50,98 +47,362 @@ public class ObjectSpawner : MonoBehaviour
 
     void Start()
     {
+        subdivisionInterval = (60f / bpm) / 2f;
+
         InitializeObjectSequence();
     }
 
     void InitializeObjectSequence()
     {
-        spawnSequence = new List<List<TargetObjectData>>();
+        beatSequence = new List<List<TargetObjectData>[]>();
 
-        // Define your sequence here - each AddSpawnMoment can have multiple objects
-        // You can add 1 or more objects to spawn at the same time
+        for (int i = 0; i < initialDelay; i++)
+        {
+            AddBeat(
+                null,
+                null
+            );
+        }
+        AddBeat( // *kick*
+            new List<TargetObjectData> {
+                new TargetObjectData(-3.5f, -2f, false, BodyPartType.Foot)
+            },
+            null
+            );
+        AddBeat( // I
+                null,
+                null
+            );
+        AddBeat( // wanna
+                null,
+                null
+            );
+        AddBeat( // see you
+                null,
+                null
+            );
+        AddBeat( // out that
+                new List<TargetObjectData> {
+                    new TargetObjectData(-5.5f, 4.5f, false, BodyPartType.Hand),
+                    new TargetObjectData(5.5f, 4.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-1f, 4.5f, false, BodyPartType.Hand),
+                    new TargetObjectData(1f, 4.5f, true, BodyPartType.Hand),
+                }
+            );
+        AddBeat( // door baby
+                new List<TargetObjectData> {
+                    new TargetObjectData(-5.5f, 4.5f, false, BodyPartType.Hand),
+                    new TargetObjectData(5.5f, 4.5f, true, BodyPartType.Hand),
+                },
+                null
+            );
+        AddBeat( // bye bye
+                new List<TargetObjectData> {
+                    new TargetObjectData(-4f, 4.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 4.5f, true, BodyPartType.Hand),
+                }
+            );
+        AddBeat( // bye (bye
+                new List<TargetObjectData> {
+                    new TargetObjectData(5f, 4.5f, true, BodyPartType.Hand),
+                },
+                null
+            );
+        AddBeat( // bye) don't
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3.5f, -3f, false, BodyPartType.Foot),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-2.5f, -3f, true, BodyPartType.Foot),
+                }
+            );
+        AddBeat( // wanna be a 
+                new List<TargetObjectData> {
+                    new TargetObjectData(3.5f, -3f, true, BodyPartType.Foot),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(2.5f, -3f, false, BodyPartType.Foot),
+                }
+            );
+        AddBeat( // fool for you
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3.5f, -3f, false, BodyPartType.Foot),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-2.5f, -3f, true, BodyPartType.Foot),
+                }
+            );
+        AddBeat( // ...
+                new List<TargetObjectData> {
+                    new TargetObjectData(2.5f, -3f, true, BodyPartType.Foot),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-2.5f, -3f, true, BodyPartType.Foot),
+                }
+            );
+        AddBeat( // just another
+                new List<TargetObjectData> {
+                    new TargetObjectData(3.5f, -3f, true, BodyPartType.Foot),
+                    new TargetObjectData(5f, 4.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(2.5f, -3f, false, BodyPartType.Foot),
+                }
+            );
+        AddBeat( // player in your
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3.5f, -3f, false, BodyPartType.Foot),
+                    new TargetObjectData(4.5f, 4.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-2.5f, -3f, true, BodyPartType.Foot),
+                }
+            );
+        AddBeat( // game of two
+                new List<TargetObjectData> {
+                    new TargetObjectData(3.5f, -3f, true, BodyPartType.Foot),
+                    new TargetObjectData(5f, 4.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(2.5f, -3f, false, BodyPartType.Foot),
+                }
+            );
+        AddBeat( // ...
+                new List<TargetObjectData> {
+                    new TargetObjectData(-2.5f, -3f, false, BodyPartType.Foot),
+                    new TargetObjectData(5f, 4.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(2.5f, -3f, false, BodyPartType.Foot),
+                }
+            );
+        AddBeat( // ..
+                new List<TargetObjectData> {
+                    new TargetObjectData(2f, 4f, true, BodyPartType.Elbow)
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(3.5f, 4f, true, BodyPartType.Elbow)
+                }
+            );
+        AddBeat( // you may
+                new List<TargetObjectData> {
+                    new TargetObjectData(2f, 1f, true, BodyPartType.Hand)
+                },
+                null
+            );
+        AddBeat( // hate me
+                new List<TargetObjectData> {
+                    new TargetObjectData(-2f, 4f, false, BodyPartType.Elbow)
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3.5f, 4f, false, BodyPartType.Elbow)
+                }
+            );
+        AddBeat( // but it
+                new List<TargetObjectData> {
+                    new TargetObjectData(-2f, 1f, false, BodyPartType.Hand)
+                },
+                null
+            );
+        AddBeat( // ain't no
+                new List<TargetObjectData> {
+                    new TargetObjectData(3.5f, 5.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(3.5f, 5.5f, true, BodyPartType.Hand),
+                }
+            );
+        AddBeat( // lie baby
+                new List<TargetObjectData> {
+                    new TargetObjectData(3.5f, 5.5f, true, BodyPartType.Hand),
+                },
+                null
+            );
+        AddBeat( // bye bye
+                new List<TargetObjectData> {
+                    new TargetObjectData(-4f, 4.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 4.5f, true, BodyPartType.Hand),
+                }
+            );
+        AddBeat( // bye (bye
+                new List<TargetObjectData> {
+                    new TargetObjectData(5f, 4.5f, true, BodyPartType.Hand),
+                },
+                null
+            );
+        AddBeat( // bye) don't
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3f, 6f, false, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3f, 6f, false, BodyPartType.Hand),
+                }
+            );
+        AddBeat( // really wanna
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3f, 6f, false, BodyPartType.Hand),
+                },
+                null
+            );
+        AddBeat( // make it
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 5f, false, BodyPartType.Head)
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 5f, false, BodyPartType.Head)
+                }
+            );
+        AddBeat( // tough
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 5f, false, BodyPartType.Head)
+                },
+                null
+            );
+        AddBeat( // I just wanna
+                new List<TargetObjectData> {
+                    new TargetObjectData(3f, 6f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(3f, 6f, true, BodyPartType.Hand),
+                }
+            );
+        AddBeat( // tell ya that I've
+                new List<TargetObjectData> {
+                    new TargetObjectData(3f, 6f, true, BodyPartType.Hand),
+                },
+                null
+            );
+        AddBeat( // had enough
+                new List<TargetObjectData> {
+                    new TargetObjectData(-1f, 5f, false, BodyPartType.Head)
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-1f, 5f, false, BodyPartType.Head)
+                }
+            );
+        AddBeat( // ...
+                new List<TargetObjectData> {
+                    new TargetObjectData(-1f, 5f, false, BodyPartType.Head)
+                },
+                null
+            );
+        AddBeat( // ...
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3f, 6f, false, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3f, 6f, false, BodyPartType.Hand),
+                }
+            );
+        AddBeat( // might sound
+                new List<TargetObjectData> {
+                    new TargetObjectData(-3f, 6f, false, BodyPartType.Hand),
+                },
+                null
+            );
+        AddBeat( // crazy
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 5f, false, BodyPartType.Head)
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 5f, false, BodyPartType.Head)
+                }
+           );
+        AddBeat( // but it
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 5f, false, BodyPartType.Head)
+                },
+                null
+           );
+        AddBeat( // ain't no
+                new List<TargetObjectData> {
+                    new TargetObjectData(3f, 6f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(3f, 6f, true, BodyPartType.Hand),
+                }
+           );
+        AddBeat( // lie
+                new List<TargetObjectData> {
+                    new TargetObjectData(3f, 6f, true, BodyPartType.Hand),
+                },
+                null
+           );
+        AddBeat( // bye bye
+                new List<TargetObjectData> {
+                    new TargetObjectData(-4f, 4.5f, true, BodyPartType.Hand),
+                },
+                new List<TargetObjectData> {
+                    new TargetObjectData(1f, 4.5f, true, BodyPartType.Hand),
+                }
+           );
+        AddBeat( // bye
+                new List<TargetObjectData> {
+                    new TargetObjectData(5f, 4.5f, true, BodyPartType.Hand),
+                },
+                null
+           );
 
-        // Example: Spawn 1 - Single left hand target
-        AddSpawnMoment(
-            new TargetObjectData(new Vector3(-3f, 2f, objectZPosition), false, BodyPartType.Hand)
-        );
 
-        // Example: Spawn 2 - Single right hand target
-        AddSpawnMoment(
-            new TargetObjectData(new Vector3(3f, 2f, objectZPosition), true, BodyPartType.Hand)
-        );
 
-        // Example: Spawn 3 - BOTH feet at the same time!
-        AddSpawnMoment(
-            new TargetObjectData(new Vector3(-2f, 0f, objectZPosition), false, BodyPartType.Foot),
-            new TargetObjectData(new Vector3(2f, 0f, objectZPosition), true, BodyPartType.Foot)
-        );
-
-        // Example: Spawn 4 - Single head target
-        AddSpawnMoment(
-            new TargetObjectData(new Vector3(0f, 4f, objectZPosition), false, BodyPartType.Head)
-        );
-
-        // Example: Spawn 5 - Both elbows at once!
-        AddSpawnMoment(
-            new TargetObjectData(new Vector3(-3f, 2.5f, objectZPosition), false, BodyPartType.Elbow),
-            new TargetObjectData(new Vector3(3f, 2.5f, objectZPosition), true, BodyPartType.Elbow)
-        );
-
-        // Example: Spawn 6 - Three targets at once: both hands + head!
-        AddSpawnMoment(
-            new TargetObjectData(new Vector3(-2.5f, 1.5f, objectZPosition), false, BodyPartType.Hand),
-            new TargetObjectData(new Vector3(2.5f, 1.5f, objectZPosition), true, BodyPartType.Hand),
-            new TargetObjectData(new Vector3(0f, 3.5f, objectZPosition), false, BodyPartType.Head)
-        );
-
-        // Example: Spawn 7 - Single right hand
-        AddSpawnMoment(
-            new TargetObjectData(new Vector3(2.5f, 2f, objectZPosition), true, BodyPartType.Hand)
-        );
-
-        // Example: Spawn 8 - Both hands + both feet = 4 targets at once!
-        AddSpawnMoment(
-            new TargetObjectData(new Vector3(-2.5f, 2f, objectZPosition), false, BodyPartType.Hand),
-            new TargetObjectData(new Vector3(2.5f, 2f, objectZPosition), true, BodyPartType.Hand),
-            new TargetObjectData(new Vector3(-2f, 0.5f, objectZPosition), false, BodyPartType.Foot),
-            new TargetObjectData(new Vector3(2f, 0.5f, objectZPosition), true, BodyPartType.Foot)
-        );
     }
 
-    // Helper method to add a spawn moment with 1 or more objects
-    private void AddSpawnMoment(params TargetObjectData[] objects)
+    // Helper method to add a beat with 4 subdivisions
+    // Pass null for empty subdivisions (pauses)
+    private void AddBeat(List<TargetObjectData> sub0, List<TargetObjectData> sub1)
     {
-        List<TargetObjectData> spawnGroup = new List<TargetObjectData>(objects);
-        spawnSequence.Add(spawnGroup);
+        List<TargetObjectData>[] beat = new List<TargetObjectData>[4];
+        beat[0] = sub0;
+        beat[1] = sub1;
+        beatSequence.Add(beat);
     }
 
     void Update()
     {
         KinectManager manager = KinectManager.Instance;
 
-        // Only spawn if Kinect is ready and we haven't spawned all moments
+        // Only spawn if Kinect is ready and we haven't finished the sequence
         if (manager && manager.IsInitialized() && manager.IsUserDetected())
         {
-            if (currentSpawnIndex < spawnSequence.Count && nextSpawnTime < Time.time)
+            if (currentBeatIndex < beatSequence.Count && nextSpawnTime < Time.time)
             {
-                SpawnObjects();
-                nextSpawnTime = Time.time + spawnInterval;
+                SpawnCurrentSubdivision();
+                nextSpawnTime = Time.time + subdivisionInterval;
             }
         }
     }
 
-    void SpawnObjects()
+    void SpawnCurrentSubdivision()
     {
-        // Get all objects to spawn at this moment
-        List<TargetObjectData> objectsToSpawn = spawnSequence[currentSpawnIndex];
+        // Get the current beat
+        List<TargetObjectData>[] currentBeat = beatSequence[currentBeatIndex];
 
-        // Spawn each object in the group
-        foreach (TargetObjectData data in objectsToSpawn)
+        // Get the current subdivision within that beat
+        List<TargetObjectData> objectsToSpawn = currentBeat[currentSubdivisionIndex];
+
+        // Spawn objects if this subdivision isn't empty
+        if (objectsToSpawn != null)
         {
-            SpawnSingleObject(data);
+            foreach (TargetObjectData data in objectsToSpawn)
+            {
+                SpawnSingleObject(data);
+            }
         }
 
-        currentSpawnIndex++;
+        // Move to next subdivision
+        currentSubdivisionIndex++;
+
+        if (currentSubdivisionIndex >= 2)
+        {
+            currentSubdivisionIndex = 0;
+            currentBeatIndex++;
+        }
     }
 
     void SpawnSingleObject(TargetObjectData data)
@@ -154,11 +415,17 @@ public class ObjectSpawner : MonoBehaviour
             Transform targetTransform = Instantiate(prefabToUse, data.position, Quaternion.identity) as Transform;
             targetTransform.parent = transform;
 
-            // Set up the cube target component
-            ObjectTarget cubeTarget = targetTransform.GetComponent<ObjectTarget>();
-            if (cubeTarget != null)
+            Collider collider = targetTransform.GetComponent<Collider>();
+            if (collider != null)
             {
-                cubeTarget.Initialize(data.requiresRightSide, data.bodyPartType);
+                collider.enabled = false;
+            }
+
+            // Set up the target component
+            ObjectTarget objectTarget = targetTransform.GetComponent<ObjectTarget>();
+            if (objectTarget != null)
+            {
+                objectTarget.Initialize(data.requiresRightSide, data.bodyPartType);
             }
 
             // Set the texture and color
@@ -208,14 +475,29 @@ public class ObjectSpawner : MonoBehaviour
                             renderer.material.color = data.requiresRightSide ? Color.red : limeColor;
                     }
                 }
+                StartCoroutine(EnableColliderAfterDelay(collider, targetTransform.gameObject));
             }
+
+        }
+    }
+
+    IEnumerator EnableColliderAfterDelay(Collider collider, GameObject targetObject)
+    {
+        // Wait for a very short time (1-2 frames)
+        yield return new WaitForSeconds(0.15f); // 50 milliseconds
+                                                // or for even shorter: yield return null; // Wait 1 frame
+
+        if (collider != null && targetObject != null)
+        {
+            collider.enabled = true;
         }
     }
 
     // Call this to reset the sequence
     public void ResetSequence()
     {
-        currentSpawnIndex = 0;
+        currentBeatIndex = 0;
+        currentSubdivisionIndex = 0;
         nextSpawnTime = 0.0f;
 
         // Destroy any existing objects
