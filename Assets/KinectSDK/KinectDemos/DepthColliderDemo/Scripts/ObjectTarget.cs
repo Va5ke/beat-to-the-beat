@@ -12,6 +12,7 @@ public class ObjectTarget : MonoBehaviour
 
     private Vector3 originalScale;
     private KinectManager manager;
+    private ObjectSpawner spawner; // Add this reference
 
     // Animation settings for miss
     private float shakeIntensity = 0.2f;
@@ -28,6 +29,12 @@ public class ObjectTarget : MonoBehaviour
     {
         requiresRightSide = needsRightSide;
         bodyPartType = bodyPart;
+    }
+
+    // Add this method to receive spawner reference
+    public void SetSpawner(ObjectSpawner spawnerRef)
+    {
+        spawner = spawnerRef;
     }
 
     void Update()
@@ -94,6 +101,12 @@ public class ObjectTarget : MonoBehaviour
 
         Debug.Log("SUCCESS! Hit the" + sideText + " " + bodyPartType.ToString().ToLower() + " target!");
 
+        // Notify spawner of successful hit
+        if (spawner != null)
+        {
+            spawner.OnTargetHit();
+        }
+
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
         {
@@ -130,6 +143,13 @@ public class ObjectTarget : MonoBehaviour
             sideText = " " + sideText;
 
         Debug.Log("FAIL! Missed the" + sideText + " " + bodyPartType.ToString().ToLower() + " target!");
+
+        // Notify spawner of miss
+        if (spawner != null)
+        {
+            spawner.OnTargetMissed();
+        }
+
         StartCoroutine(FailAnimation());
     }
 

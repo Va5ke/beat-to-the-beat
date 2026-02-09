@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro; // Add this namespace
 
 public enum BodyPartType
 {
@@ -24,6 +25,9 @@ public class ObjectSpawner : MonoBehaviour
     public float bpm = 87f;
     public static float objectZPosition = 2.0f;
 
+    // Add this for score display
+    public TextMeshProUGUI scoreText; // Assign this in Inspector
+
     private float nextSpawnTime = 0.0f;
     private int currentBeatIndex = 0;
     private int currentSubdivisionIndex = 0;
@@ -31,6 +35,10 @@ public class ObjectSpawner : MonoBehaviour
     private float subdivisionInterval;
 
     private List<List<TargetObjectData>[]> beatSequence;
+
+    // Add these tracking variables
+    private int totalTargetsToSpawn = 0;
+    private int targetsHitCount = 0;
 
     private class TargetObjectData
     {
@@ -50,6 +58,8 @@ public class ObjectSpawner : MonoBehaviour
         subdivisionInterval = (60f / bpm) / 2f;
 
         InitializeObjectSequence();
+        CalculateTotalTargets();
+        UpdateScoreDisplay();
     }
 
     void InitializeObjectSequence()
@@ -426,6 +436,7 @@ public class ObjectSpawner : MonoBehaviour
             if (objectTarget != null)
             {
                 objectTarget.Initialize(data.requiresRightSide, data.bodyPartType);
+                objectTarget.SetSpawner(this); // Pass spawner reference for tracking
             }
 
             // Set the texture and color
@@ -493,12 +504,52 @@ public class ObjectSpawner : MonoBehaviour
         }
     }
 
+    // Calculate total targets that will spawn
+    void CalculateTotalTargets()
+    {
+        totalTargetsToSpawn = 0;
+        foreach (List<TargetObjectData>[] beat in beatSequence)
+        {
+            for (int i = 0; i < beat.Length; i++)
+            {
+                if (beat[i] != null)
+                {
+                    totalTargetsToSpawn += beat[i].Count;
+                }
+            }
+        }
+    }
+
+    // Update score display
+    void UpdateScoreDisplay()
+    {
+        if (scoreText != null)
+        {
+            scoreText.text = $"{targetsHitCount}/{totalTargetsToSpawn}";
+        }
+    }
+
+    // Called when a target is hit
+    public void OnTargetHit()
+    {
+        targetsHitCount++;
+        UpdateScoreDisplay();
+    }
+
+    // Called when a target is missed
+    public void OnTargetMissed()
+    {
+        UpdateScoreDisplay();
+    }
+
     // Call this to reset the sequence
     public void ResetSequence()
     {
         currentBeatIndex = 0;
         currentSubdivisionIndex = 0;
         nextSpawnTime = 0.0f;
+        targetsHitCount = 0; // Reset score counter
+        UpdateScoreDisplay(); // Update display
 
         // Destroy any existing objects
         foreach (Transform child in transform)
