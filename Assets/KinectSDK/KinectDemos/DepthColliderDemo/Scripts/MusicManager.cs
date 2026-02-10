@@ -22,7 +22,7 @@ public class MusicManager : MonoBehaviour
         // Configure audio source
         audioSource.clip = musicTrack;
         audioSource.playOnAwake = false;
-        audioSource.loop = true; // Set to false if you want it to play once
+        audioSource.loop = false;
     }
     
     void Update()

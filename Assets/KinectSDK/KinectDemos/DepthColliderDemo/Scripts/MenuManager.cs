@@ -6,7 +6,6 @@ public class MenuManager : MonoBehaviour
 {
     [Header("UI Panels")]
     public GameObject[] tutorialPages;
-    public GameObject gameCanvas;
 
     [Header("Buttons")]
     public Button nextButton1;
@@ -321,16 +320,37 @@ public class MenuManager : MonoBehaviour
         handCursor.gameObject.SetActive(false);
         this.enabled = false;
 
-        if (musicManager != null)
-            musicManager.enabled = true;
+        // Enable spawner and set to demo mode
         if (objectSpawner != null)
+        {
             objectSpawner.enabled = true;
-        gameCanvas.SetActive(true);
+            objectSpawner.SetGameMode(GameMode.Demo);
+        }
+
+        if (musicManager != null)
+        {
+            musicManager.enabled = true;
+        }
     }
 
     void StartPracticeMode()
     {
-        Debug.Log("Practice Mode - Not implemented yet!");
+        Debug.Log("Starting Practice Mode!");
+
+        foreach (GameObject page in tutorialPages)
+        {
+            page.SetActive(false);
+        }
+
+        handCursor.gameObject.SetActive(false);
+        this.enabled = false;
+
+        // Enable spawner and set to practice mode
+        if (objectSpawner != null)
+        {
+            objectSpawner.enabled = true;
+            objectSpawner.SetGameMode(GameMode.Practice);
+        }
     }
 
     // Helper method to debug Kinect coordinates
@@ -348,6 +368,28 @@ public class MenuManager : MonoBehaviour
             Vector3 headPos = manager.GetJointPosition(userId, (int)KinectWrapper.NuiSkeletonPositionIndex.Head);
             Debug.Log($"Shoulder: X={shoulderPos.x:F3}, Y={shoulderPos.y:F3}");
             Debug.Log($"Head: X={headPos.x:F3}, Y={headPos.y:F3}");
+        }
+    }
+
+    public void ReturnToMenu()
+    {
+        Debug.Log("Returning to main menu...");
+
+        // Show third page (main menu)
+        ShowPage(2); // Assuming page 2 is your main menu page
+
+        // Show cursor
+        if (handCursor != null)
+            handCursor.gameObject.SetActive(true);
+
+        // Make sure menu manager is enabled
+        this.enabled = true;
+
+        // Stop any music that might be playing
+        if (musicManager != null)
+        {
+            musicManager.StopMusic();
+            musicManager.enabled = false;
         }
     }
 }

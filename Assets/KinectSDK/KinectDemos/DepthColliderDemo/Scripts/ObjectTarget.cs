@@ -10,8 +10,6 @@ public class ObjectTarget : MonoBehaviour
     private bool hasBeenHit = false;
     private bool isAnimating = false;
 
-    private Vector3 originalScale;
-    private KinectManager manager;
     private ObjectSpawner spawner; // Add this reference
 
     // Animation settings for miss
@@ -21,14 +19,22 @@ public class ObjectTarget : MonoBehaviour
     void Start()
     {
         spawnTime = Time.time;
-        originalScale = transform.localScale;
-        manager = KinectManager.Instance;
     }
 
-    public void Initialize(bool needsRightSide, BodyPartType bodyPart)
+    public void Initialize(bool needsRightSide, BodyPartType bodyPart, bool isPracticeMode = false)
     {
         requiresRightSide = needsRightSide;
         bodyPartType = bodyPart;
+
+        // Set different duration for practice mode
+        if (isPracticeMode)
+        {
+            hitWindowDuration = 10f; // 10 seconds for practice mode
+        }
+        else
+        {
+            hitWindowDuration = 1f; // 1 second for demo mode
+        }
     }
 
     // Add this method to receive spawner reference

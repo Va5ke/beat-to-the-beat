@@ -11,6 +11,12 @@ public enum BodyPartType
     Elbow
 }
 
+public enum GameMode
+{
+    Demo,
+    Practice
+}
+
 public class ObjectSpawner : MonoBehaviour
 {
     public Transform cubePrefab;
@@ -26,7 +32,17 @@ public class ObjectSpawner : MonoBehaviour
     public static float objectZPosition = 2.0f;
 
     // Add this for score display
-    public TextMeshProUGUI scoreText; // Assign this in Inspector
+    public TextMeshProUGUI scoreText;
+
+    // Practice mode settings
+    public GameMode currentMode = GameMode.Demo;
+    public float practiceSpawnInterval = 1.5f; // Time between spawns in practice mode
+    public int maxPracticeTargets = 50; // Max targets to spawn in practice mode
+    private int practiceTargetsSpawned = 0;
+
+    // Define spawn area bounds for practice mode
+    public Vector2 xRange = new Vector2(-6f, 6f);
+    public Vector2 yRange = new Vector2(-3f, 6f);
 
     private float nextSpawnTime = 0.0f;
     private int currentBeatIndex = 0;
@@ -39,6 +55,10 @@ public class ObjectSpawner : MonoBehaviour
     // Add these tracking variables
     private int totalTargetsToSpawn = 0;
     private int targetsHitCount = 0;
+
+    public MenuManager menuManager;
+    private bool sequenceComplete = false;
+    public GameObject gameCanvas;
 
     private class TargetObjectData
     {
@@ -57,8 +77,17 @@ public class ObjectSpawner : MonoBehaviour
     {
         subdivisionInterval = (60f / bpm) / 2f;
 
-        InitializeObjectSequence();
-        CalculateTotalTargets();
+        if (currentMode == GameMode.Demo)
+        {
+            InitializeObjectSequence();
+            CalculateTotalTargets();
+        }
+        else
+        {
+            // Practice mode doesn't need pre-calculated sequence
+            totalTargetsToSpawn = maxPracticeTargets;
+        }
+
         UpdateScoreDisplay();
     }
 
@@ -377,14 +406,37 @@ public class ObjectSpawner : MonoBehaviour
     {
         KinectManager manager = KinectManager.Instance;
 
-        // Only spawn if Kinect is ready and we haven't finished the sequence
         if (manager && manager.IsInitialized() && manager.IsUserDetected())
         {
-            if (currentBeatIndex < beatSequence.Count && nextSpawnTime < Time.time)
+            if (sequenceComplete) return; // Don't spawn if sequence is complete
+
+            if (currentMode == GameMode.Demo)
             {
-                SpawnCurrentSubdivision();
-                nextSpawnTime = Time.time + subdivisionInterval;
+                UpdateDemoMode();
             }
+            else if (currentMode == GameMode.Practice)
+            {
+                UpdatePracticeMode();
+            }
+        }
+    }
+
+    void UpdateDemoMode()
+    {
+        // Only spawn if we're actually in demo mode
+        if (currentMode != GameMode.Demo || sequenceComplete)
+            return;
+
+        if (currentBeatIndex < beatSequence.Count && nextSpawnTime < Time.time)
+        {
+            SpawnCurrentSubdivision();
+            nextSpawnTime = Time.time + subdivisionInterval;
+        }
+        else if (currentBeatIndex >= beatSequence.Count && !sequenceComplete)
+        {
+            // Demo mode sequence complete
+            sequenceComplete = true;
+            StartCoroutine(ReturnToMenuAfterDelay(5f));
         }
     }
 
@@ -415,8 +467,103 @@ public class ObjectSpawner : MonoBehaviour
         }
     }
 
+    void UpdatePracticeMode()
+    {
+        // Only spawn if we're actually in practice mode
+        if (currentMode != GameMode.Practice || sequenceComplete)
+            return;
+
+        // Spawn random targets at intervals
+        if (practiceTargetsSpawned < maxPracticeTargets && nextSpawnTime < Time.time)
+        {
+            SpawnRandomTarget();
+            nextSpawnTime = Time.time + practiceSpawnInterval;
+        }
+        else if (practiceTargetsSpawned >= maxPracticeTargets && !sequenceComplete)
+        {
+            // Practice mode targets complete
+            sequenceComplete = true;
+            StartCoroutine(ReturnToMenuAfterDelay(5f));
+        }
+    }
+
+    IEnumerator ReturnToMenuAfterDelay(float delay)
+    {
+        yield return new WaitForSeconds(delay);
+
+        // Return to main menu (third panel state)
+        if (menuManager != null)
+        {
+            // Hide score display
+            if (gameCanvas != null)
+            {
+                gameCanvas.SetActive(false);
+            }
+
+            // Reset the spawner first
+            ResetSequence();
+            sequenceComplete = false;
+
+            // Disable spawner
+            this.enabled = false;
+
+            // Reactivate menu manager and show third page
+            menuManager.enabled = true;
+            menuManager.ReturnToMenu();
+        }
+    }
+
+    // Modified ResetSequence to reset completion flag
+    public void ResetSequence()
+    {
+        // Stop all coroutines that might be running
+        StopAllCoroutines();
+
+        currentBeatIndex = 0;
+        currentSubdivisionIndex = 0;
+        nextSpawnTime = 0.0f;
+        practiceTargetsSpawned = 0;
+        targetsHitCount = 0; // Reset score counter for both modes
+        sequenceComplete = false; // Reset completion flag
+
+        // Destroy any existing objects
+        foreach (Transform child in transform)
+        {
+            if (child != null)
+                Destroy(child.gameObject);
+        }
+
+        // Update score display
+        UpdateScoreDisplay();
+    }
+
+    void SpawnRandomTarget()
+    {
+        // Random position within bounds
+        float randomX = Random.Range(xRange.x, xRange.y);
+        float randomY = Random.Range(yRange.x, yRange.y);
+
+        // Random body part type
+        System.Array bodyPartTypes = System.Enum.GetValues(typeof(BodyPartType));
+        BodyPartType randomBodyPart = (BodyPartType)bodyPartTypes.GetValue(Random.Range(0, bodyPartTypes.Length));
+
+        // Random side (50/50 chance)
+        bool randomSide = Random.value > 0.5f;
+
+        // Create target data
+        TargetObjectData randomData = new TargetObjectData(randomX, randomY, randomSide, randomBodyPart);
+
+        // Spawn it
+        SpawnSingleObject(randomData);
+
+        practiceTargetsSpawned++;
+    }
+
     void SpawnSingleObject(TargetObjectData data)
     {
+        // Don't spawn if sequence is complete
+        if (sequenceComplete)
+            return;
         // Choose the right prefab (sphere for elbow, cube for others)
         Transform prefabToUse = (data.bodyPartType == BodyPartType.Elbow) ? spherePrefab : cubePrefab;
 
@@ -435,7 +582,9 @@ public class ObjectSpawner : MonoBehaviour
             ObjectTarget objectTarget = targetTransform.GetComponent<ObjectTarget>();
             if (objectTarget != null)
             {
-                objectTarget.Initialize(data.requiresRightSide, data.bodyPartType);
+                // Pass whether this is practice mode
+                bool isPractice = (currentMode == GameMode.Practice);
+                objectTarget.Initialize(data.requiresRightSide, data.bodyPartType, isPractice);
                 objectTarget.SetSpawner(this); // Pass spawner reference for tracking
             }
 
@@ -525,11 +674,23 @@ public class ObjectSpawner : MonoBehaviour
     {
         if (scoreText != null)
         {
-            scoreText.text = $"{targetsHitCount}/{totalTargetsToSpawn}";
+            if (currentMode == GameMode.Demo)
+            {
+                scoreText.text = $"{targetsHitCount}/{totalTargetsToSpawn}";
+                Debug.Log($"Demo Score: {targetsHitCount}/{totalTargetsToSpawn}");
+            }
+            else
+            {
+                scoreText.text = $"{targetsHitCount}/{maxPracticeTargets}";
+                Debug.Log($"Practice Score: {targetsHitCount}/{maxPracticeTargets}");
+            }
+        }
+        else
+        {
+            Debug.LogWarning("scoreText is null!");
         }
     }
 
-    // Called when a target is hit
     public void OnTargetHit()
     {
         targetsHitCount++;
@@ -542,19 +703,52 @@ public class ObjectSpawner : MonoBehaviour
         UpdateScoreDisplay();
     }
 
-    // Call this to reset the sequence
-    public void ResetSequence()
+    // Public method to switch modes
+    public void SetGameMode(GameMode mode)
     {
-        currentBeatIndex = 0;
-        currentSubdivisionIndex = 0;
-        nextSpawnTime = 0.0f;
-        targetsHitCount = 0; // Reset score counter
-        UpdateScoreDisplay(); // Update display
+        // Stop all current spawning first
+        ResetSequence();
 
-        // Destroy any existing objects
+        // Clear any remaining targets
         foreach (Transform child in transform)
         {
             Destroy(child.gameObject);
+        }
+
+        currentMode = mode;
+
+        // Reset practice-specific counter
+        practiceTargetsSpawned = 0;
+        sequenceComplete = false;
+
+        // Show score display
+        if (gameCanvas != null)
+        {
+            gameCanvas.SetActive(true);
+        }
+
+        if (mode == GameMode.Demo)
+        {
+            // Re-initialize the sequence for demo mode
+            if (beatSequence == null)
+                InitializeObjectSequence();
+            CalculateTotalTargets();
+
+            // Reset demo mode variables
+            currentBeatIndex = 0;
+            currentSubdivisionIndex = 0;
+            nextSpawnTime = Time.time;
+
+            // Force update score display
+            UpdateScoreDisplay();
+        }
+        else if (mode == GameMode.Practice)
+        {
+            // Reset practice mode variables
+            nextSpawnTime = Time.time;
+
+            // Force update score display
+            UpdateScoreDisplay();
         }
     }
 }
