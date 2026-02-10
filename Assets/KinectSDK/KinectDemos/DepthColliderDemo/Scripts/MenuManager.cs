@@ -37,6 +37,7 @@ public class MenuManager : MonoBehaviour
     [Header("Scripts")]
     [SerializeField] private MusicManager musicManager;
     [SerializeField] private ObjectSpawner objectSpawner;
+    [SerializeField] private DepthImageViewer depthImageViewer;
 
     void Start()
     {
@@ -311,7 +312,12 @@ public class MenuManager : MonoBehaviour
     void StartGame()
     {
         Debug.Log("Starting Demo Mode!");
-
+        manager.DisplayUserMap = false;
+        manager.DisplayColorMap = false;
+        if (depthImageViewer != null)
+        {
+            depthImageViewer.enabled = true;
+        }
         foreach (GameObject page in tutorialPages)
         {
             page.SetActive(false);
@@ -335,6 +341,12 @@ public class MenuManager : MonoBehaviour
 
     void StartPracticeMode()
     {
+        manager.DisplayUserMap = false;
+        manager.DisplayColorMap = false;
+        if (depthImageViewer != null)
+        {
+            depthImageViewer.enabled = true;
+        }
         Debug.Log("Starting Practice Mode!");
 
         foreach (GameObject page in tutorialPages)
@@ -373,6 +385,14 @@ public class MenuManager : MonoBehaviour
 
     public void ReturnToMenu()
     {
+        manager.DisplayUserMap = true;
+        manager.DisplayColorMap = true;
+
+        if (depthImageViewer != null)
+        {
+            depthImageViewer.enabled = false;
+        }
+
         Debug.Log("Returning to main menu...");
 
         // Show third page (main menu)
