@@ -1,17 +1,16 @@
 using UnityEngine;
 using System.Collections;
 
-public class CubeTarget : MonoBehaviour
+public class ObjectTarget : MonoBehaviour
 {
     private bool requiresRightSide = true;
     private BodyPartType bodyPartType;
-    private float hitWindowDuration = 19f;
+    private float hitWindowDuration = 1f;
     private float spawnTime;
     private bool hasBeenHit = false;
     private bool isAnimating = false;
 
-    private Vector3 originalScale;
-    private KinectManager manager;
+    private ObjectSpawner spawner; // Add this reference
 
     // Animation settings for miss
     private float shakeIntensity = 0.2f;
@@ -20,19 +19,32 @@ public class CubeTarget : MonoBehaviour
     void Start()
     {
         spawnTime = Time.time;
-        originalScale = transform.localScale;
-        manager = KinectManager.Instance;
     }
 
-    public void Initialize(bool needsRightSide, BodyPartType bodyPart)
+    public void Initialize(bool needsRightSide, BodyPartType bodyPart, bool isPracticeMode = false)
     {
         requiresRightSide = needsRightSide;
         bodyPartType = bodyPart;
+
+        // Set different duration for practice mode
+        if (isPracticeMode)
+        {
+            hitWindowDuration = 10f; // 10 seconds for practice mode
+        }
+        else
+        {
+            hitWindowDuration = 1f; // 1 second for demo mode
+        }
+    }
+
+    // Add this method to receive spawner reference
+    public void SetSpawner(ObjectSpawner spawnerRef)
+    {
+        spawner = spawnerRef;
     }
 
     void Update()
     {
-        // Check if the hit window has expired
         if (!hasBeenHit && !isAnimating && Time.time > spawnTime + hitWindowDuration)
         {
             Miss();
@@ -41,15 +53,12 @@ public class CubeTarget : MonoBehaviour
 
     void OnTriggerEnter(Collider other)
     {
-        // Don't process if already hit or animating
         if (hasBeenHit || isAnimating)
             return;
 
-        // Check if we're still within the hit window
         if (Time.time > spawnTime + hitWindowDuration)
             return;
 
-        // Check if the correct body part collider hit this target
         bool isCorrectBodyPart = false;
 
         switch (bodyPartType)
@@ -69,7 +78,6 @@ public class CubeTarget : MonoBehaviour
                 break;
 
             case BodyPartType.Head:
-                // Head has no side preference
                 isCorrectBodyPart = other.gameObject.name.Contains("Head");
                 break;
 
@@ -93,31 +101,32 @@ public class CubeTarget : MonoBehaviour
 
         string sideText = requiresRightSide ? "right (red)" : "left (lime)";
         if (bodyPartType == BodyPartType.Head)
-            sideText = ""; // No side for head
+            sideText = "";
         else
             sideText = " " + sideText;
 
         Debug.Log("SUCCESS! Hit the" + sideText + " " + bodyPartType.ToString().ToLower() + " target!");
 
-        // Enable physics
+        // Notify spawner of successful hit
+        if (spawner != null)
+        {
+            spawner.OnTargetHit();
+        }
+
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
         {
             rb.isKinematic = false;
             rb.useGravity = true;
 
-            // Calculate hit direction and apply force
             Vector3 hitDirection = (transform.position - handCollider.transform.position).normalized;
 
-            // Add some upward component to make it more dramatic
             hitDirection.y += 0.5f;
             hitDirection.Normalize();
 
-            // Apply impulse force (adjust this value for more/less power)
             float hitForce = 10f;
             rb.AddForce(hitDirection * hitForce, ForceMode.Impulse);
 
-            // Add some random spin for visual flair
             Vector3 randomTorque = new Vector3(
                 Random.Range(-5f, 5f),
                 Random.Range(-5f, 5f),
@@ -126,21 +135,27 @@ public class CubeTarget : MonoBehaviour
             rb.AddTorque(randomTorque, ForceMode.Impulse);
         }
 
-        // Destroy after falling for a while
         StartCoroutine(DestroyAfterDelay(3f));
     }
 
     void Miss()
     {
-        hasBeenHit = true; // Prevent multiple miss calls
+        hasBeenHit = true;
 
         string sideText = requiresRightSide ? "right (red)" : "left (lime)";
         if (bodyPartType == BodyPartType.Head)
-            sideText = ""; // No side for head
+            sideText = "";
         else
             sideText = " " + sideText;
 
         Debug.Log("FAIL! Missed the" + sideText + " " + bodyPartType.ToString().ToLower() + " target!");
+
+        // Notify spawner of miss
+        if (spawner != null)
+        {
+            spawner.OnTargetMissed();
+        }
+
         StartCoroutine(FailAnimation());
     }
 
@@ -156,18 +171,15 @@ public class CubeTarget : MonoBehaviour
         float elapsed = 0f;
         Vector3 originalPosition = transform.position;
 
-        // Shake animation
         while (elapsed < shakeAnimDuration)
         {
             elapsed += Time.deltaTime;
 
-            // Random shake offset
             float xOffset = Random.Range(-shakeIntensity, shakeIntensity);
             float yOffset = Random.Range(-shakeIntensity, shakeIntensity);
 
             transform.position = originalPosition + new Vector3(xOffset, yOffset, 0);
 
-            // Fade out
             Renderer renderer = GetComponent<Renderer>();
             if (renderer != null)
             {
